@@ -10,6 +10,11 @@ import styles from "./GalleryTile.module.css";
 export function GalleryTile({ item, priority }: { item: GalleryItem; priority?: boolean }) {
   const photos = item.photos ?? null;
   const [idx, setIdx] = useState(0);
+  // highest photo index mounted so far: starts at the current + next photo and
+  // grows by one per advance, so hidden photos don't download until they're one
+  // step away. seen photos stay mounted, which keeps the crossfade intact on
+  // fast clicks and avoids a re-decode flash when the carousel wraps around
+  const [lastMounted, setLastMounted] = useState(1);
 
   if (!photos) {
     return (
@@ -31,8 +36,11 @@ export function GalleryTile({ item, priority }: { item: GalleryItem; priority?: 
   }
 
   const next = (el?: HTMLElement | null) => {
-    setIdx((i) => (i + 1) % photos.length);
-    // Drop focus so :focus-within doesn't leave the tile permanently colorized
+    const to = (idx + 1) % photos.length;
+    setIdx(to);
+    setLastMounted((m) => Math.max(m, to + 1));
+    // Drop focus so :focus-within doesn't leave the tile permanently colorized.
+    // Pointer only: keyboard users keep focus so they can press again
     el?.blur();
   };
   const cur = photos[idx];
@@ -56,12 +64,12 @@ export function GalleryTile({ item, priority }: { item: GalleryItem; priority?: 
           : (e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                next(e.currentTarget);
+                next();
               }
             }
       }
     >
-      {photos.map((p, i) => (
+      {photos.slice(0, lastMounted + 1).map((p, i) => (
         <div key={p.id} className={styles.photo} style={{ opacity: i === idx ? 1 : 0, zIndex: i === idx ? 1 : 0 }}>
           <ImageSlot
             src={p.src}
@@ -86,7 +94,8 @@ export function GalleryTile({ item, priority }: { item: GalleryItem; priority?: 
           className={`${styles.locpill} eng-btn`}
           onClick={(e) => {
             e.stopPropagation();
-            next(e.currentTarget);
+            // detail is 0 when enter/space triggered the click
+            next(e.detail > 0 ? e.currentTarget : null);
           }}
           aria-label="next photo"
         >

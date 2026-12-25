@@ -59,6 +59,25 @@
   font-weight: 500;
 }
 
+/* one line on what i did, on team projects */
+.role {
+  font-size: 16px;
+  line-height: 1.55;
+  color: #bdbdb8;
+  margin: 18px 0 0;
+  max-width: 760px;
+  letter-spacing: -0.01em;
+}
+
+.roleLab {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #8c8c87;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-right: 12px;
+}
+
 .hero {
   margin: 40px 0 0;
 }
@@ -66,6 +85,21 @@
 .heroSlot {
   height: clamp(300px, 46vw, 520px);
   border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* hero with a looping clip over the still: the frame takes the clip's 16:9
+   shape so nothing in it gets cropped, and its size never depends on loading */
+.heroMotion {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+}
+
+.heroMotion .heroSlotMotion {
+  height: 100%;
+  border: 0;
 }
 
 /* gradient stand-in when a project has no hero photo yet */
@@ -207,6 +241,11 @@
   .lede {
     font-size: clamp(18px, 4.5vw, 22px);
     margin-top: 20px;
+  }
+
+  .role {
+    font-size: 15px;
+    margin-top: 14px;
   }
 
   .hero {

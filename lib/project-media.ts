@@ -11,7 +11,13 @@ export type ProjectGalleryImage = {
   alt?: string;
 };
 
-export type ProjectVideo = { src: string; poster?: string; caption?: string };
+export type ProjectVideo = {
+  src: string;
+  poster?: string;
+  caption?: string;
+  /** "none" fetches nothing until play (needs a poster with the video's aspect ratio) */
+  preload?: "none" | "metadata";
+};
 
 export type ProjectMedia = {
   /** card image in the carousels; falls back to hero, then the gradient */
@@ -19,6 +25,9 @@ export type ProjectMedia = {
   /** big image at the top of the case study */
   hero?: string;
   heroAlt?: string;
+  /** silent looping clip (16:9 mp4, no audio) that plays over the hero still;
+   * the still is the poster and the reduced-motion / blocked-autoplay fallback */
+  heroVideo?: string;
   heroCaption?: string;
   gallery?: ProjectGalleryImage[];
   /** self-hosted video(s) (put the .mp4 in public/, CSP only allows same-origin media);
@@ -37,8 +46,56 @@ const FR = "/images/projects/flightreacts";
 const MP = "/images/projects/macropad";
 const MR = "/images/projects/model-rocket";
 const OB = "/images/projects/optibox";
+const AG = "/images/projects/argus";
 
 export const PROJECT_MEDIA: Record<string, ProjectMedia> = {
+  argus: {
+    thumb: `${AG}/argus-hat-build.jpg`,
+    hero: `${AG}/argus-exploded-view.jpg`,
+    heroVideo: `${AG}/argus-exploded.mp4`,
+    heroAlt:
+      "exploded 3d render of the argus kit on a dark background - a raspberry pi, its case, a power bank, small sensor boards and a camera floating around a blue hard hat, with the head strap below it",
+    heroCaption: "exploded render of the kit on a standard hard hat. it shows an earlier build, before the imu was swapped.",
+    video: {
+      src: `${AG}/argus-live-demo.mp4`,
+      poster: `${AG}/argus-live-demo-poster.jpg`,
+      preload: "none",
+      caption: "the live demo at nathacks 2026 - something closes in, the hat buzzes, a teammate falls, and the draft report shows up on the dashboard.",
+    },
+    gallery: [
+      {
+        src: `${AG}/argus-hat-build.jpg`,
+        caption: "the hat as built - the pi and perfboard on the shell, with the ultrasonic sensors on the band.",
+        alt: "hand holding a blue hard hat covered in jumper wires, with a raspberry pi and a perfboard mounted on the shell and ultrasonic sensors on the headband",
+      },
+      {
+        src: `${AG}/argus-worn-rear.jpg`,
+        caption: "the two rear ultrasonic sensors, facing whatever is behind the wearer.",
+        alt: "back view of a person wearing the blue argus hard hat, with two ultrasonic sensors strapped to the rear of it",
+      },
+      {
+        src: `${AG}/argus-live-view.jpg`,
+        caption:
+          "the hat's live view - hat-on state, imu, range on each side, and the log of near misses with distance and closing speed.",
+        alt: "terminal screen showing the hat as on, imu and gyro readings, left and right distances, and a list of near miss and buzz events",
+      },
+      {
+        src: `${AG}/argus-dashboard-fall.jpg`,
+        caption: "a fall on the dashboard - the clip, the sensor trace, and the ai draft a manager can edit.",
+        alt: "argus dashboard with a video clip and an acceleration trace marked fall on the left, and editable root cause and corrective action fields on the right",
+      },
+      {
+        src: `${AG}/argus-breadboard.jpg`,
+        caption: "the breadboard stage, before anything went on the hat.",
+        alt: "raspberry pi wired to a breadboard with two ultrasonic sensors, a camera and small sensor boards on a desk covered in jumper wires",
+      },
+      {
+        src: `${AG}/argus-perfboard-plan.jpg`,
+        caption: "the team's notes for moving the wiring to perfboard.",
+        alt: "photos of perfboards on grid paper with handwritten notes and lines marking where each sensor connects",
+      },
+    ],
+  },
   "jacking-bar": {
     thumb: `${JB}/jacking-bar-on-car.jpg`,
     hero: `${JB}/jacking-bar-on-car.jpg`,
@@ -65,9 +122,9 @@ export const PROJECT_MEDIA: Record<string, ProjectMedia> = {
         alt: "close-up render of the jacking bar's scooped cutouts and welded tabs",
       },
       {
-        src: `${JB}/fea-von-mises.jpg`,
-        caption: "static fea (von mises) - peak ≈186 mpa against a 460 mpa yield strength.",
-        alt: "solidworks static study showing von mises stress on the jacking bar",
+        src: `${JB}/fea-stress-cutout.jpg`,
+        caption: "static fea (von mises), zoomed in on a cutout - red is the highest stress, right along the edge.",
+        alt: "close-up of a von mises stress plot with a red and yellow band along the edge of a scooped cutout, and blue elsewhere",
       },
       {
         src: `${JB}/fea-fos.jpg`,

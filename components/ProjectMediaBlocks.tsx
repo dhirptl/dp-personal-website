@@ -76,6 +76,11 @@ export function ProjectMediaBlocks({ media, name }: { media: ProjectMedia; name:
     setPortrait((m) => (m[src] === isPortrait ? m : { ...m, [src]: isPortrait }));
   };
 
+  const measureVideo = (src: string, v: HTMLVideoElement) => {
+    const isPortrait = v.videoHeight > v.videoWidth;
+    setVideoPortrait((m) => (m[src] === isPortrait ? m : { ...m, [src]: isPortrait }));
+  };
+
   const onSwipeStart = (e: PointerEvent<HTMLDivElement>) => {
     swipedRef.current = false;
     if (e.pointerType === "mouse" || gallery.length < 2) return;
@@ -121,12 +126,12 @@ export function ProjectMediaBlocks({ media, name }: { media: ProjectMedia; name:
                 poster={vid.poster}
                 controls
                 playsInline
-                preload="metadata"
-                onLoadedMetadata={(e) => {
-                  const v = e.currentTarget;
-                  const isPortrait = v.videoHeight > v.videoWidth;
-                  setVideoPortrait((m) => (m[vid.src] === isPortrait ? m : { ...m, [vid.src]: isPortrait }));
+                preload={vid.preload ?? "metadata"}
+                // metadata can arrive before hydration, when no handler is attached yet
+                ref={(v) => {
+                  if (v && v.readyState >= HTMLMediaElement.HAVE_METADATA) measureVideo(vid.src, v);
                 }}
+                onLoadedMetadata={(e) => measureVideo(vid.src, e.currentTarget)}
               >
                 your browser can&apos;t play this video.
               </video>

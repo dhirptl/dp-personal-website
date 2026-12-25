@@ -2,6 +2,15 @@
   flex: 1;
   width: 100%;
   margin-top: var(--space-2);
+  /* how far .track's centred max-width sits in from the window edge */
+  --track-inset: max(0px, (100vw - var(--container-wide)) / 2);
+}
+
+/* the scroller spans the whole window, so past --container-wide the cards run
+   off the window edge instead of being cut at the page container's edge */
+.wrap:not(.wrapCompact) .scroller {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
 }
 
 /* ---- carousel shell -------------------------------------------------- */
@@ -44,7 +53,7 @@
    scroll end parks the last card flush with the right gutter instead of
    leaving it half off-screen / the viewport mostly empty. */
 .cell:last-child {
-  padding-right: var(--gutter);
+  padding-right: calc(var(--gutter) + var(--track-inset));
 }
 
 /* prev/next controls — icon-button cousins of .eng-btn (same plate + chrome hover) */
@@ -307,9 +316,7 @@
 .modalScrim {
   position: fixed;
   inset: 0;
-  background: rgba(4, 4, 6, 0.8);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(4, 4, 6, 0.9);
 }
 
 .modalPanel {

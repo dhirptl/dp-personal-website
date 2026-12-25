@@ -95,10 +95,13 @@ export const CarouselContext = createContext<{
   currentIndex: number;
   /* root element of the carousel — inerted while a card's modal is open */
   rootRef: React.RefObject<HTMLDivElement | null> | null;
+  /* MacBook lid variant: cards sit small and below the fold on the home page */
+  compact: boolean;
 }>({
   onCardClose: () => {},
   currentIndex: 0,
   rootRef: null,
+  compact: false,
 });
 
 /* id for the modal's description paragraph — the modal's `content` node
@@ -184,7 +187,7 @@ export const Carousel = ({
 
   return (
     <CarouselContext.Provider
-      value={{ onCardClose: handleCardClose, currentIndex, rootRef }}
+      value={{ onCardClose: handleCardClose, currentIndex, rootRef, compact }}
     >
       <div className={styles.carousel} ref={rootRef}>
         <div
@@ -258,7 +261,7 @@ export const Card = ({
   const mounted = useMounted();
   const containerRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLButtonElement>(null);
-  const { onCardClose, rootRef } = useContext(CarouselContext);
+  const { onCardClose, rootRef, compact } = useContext(CarouselContext);
   const reduceMotion = useReducedMotion();
 
   const uid = useId();
@@ -385,13 +388,17 @@ export const Card = ({
         className={`${styles.cardFace} chrome-rim`}
         aria-haspopup="dialog"
       >
-        <ChromeRim />
+        {/* static chrome gradient: a live WebGL rim per card is too costly */}
+        <ChromeRim animated={false} />
         <span className={styles.cardInner}>
           <BlurImage
             src={card.src}
             alt={card.title}
             className={styles.cardImage}
-            eager={index === 0}
+            /* compact (home MacBook) is below the fold: don't compete with
+               the hero LCP image; /portfolio keeps its eager first card */
+            eager={index === 0 && !compact}
+            compact={compact}
           />
           <span className={styles.cardScrim} aria-hidden="true" />
           <span className={styles.cardText}>
@@ -422,10 +429,13 @@ export const BlurImage = ({
   className,
   alt,
   eager = false,
+  compact = false,
 }: ImgHTMLAttributes<HTMLImageElement> & {
   src: string;
   /** first visible card: load immediately for LCP instead of lazily */
   eager?: boolean;
+  /** compact card (135px CSS, ~230px on screen after the MacBook scale) */
+  compact?: boolean;
 }) => {
   const isDataUri = typeof src === "string" && src.startsWith("data:");
   const [isLoading, setLoading] = useState(!isDataUri);
@@ -461,7 +471,7 @@ export const BlurImage = ({
       src={src}
       alt={resolvedAlt}
       fill
-      sizes="(max-width: 760px) 72vw, 384px"
+      sizes={compact ? "240px" : "(max-width: 760px) 72vw, 384px"}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
     />

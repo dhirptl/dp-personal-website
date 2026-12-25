@@ -31,13 +31,6 @@ export type GalleryItem = {
   src?: string;
 };
 
-export type Album = {
-  id: string;
-  title: string;
-  artist: string;
-  cover?: string;
-};
-
 export type ExperienceDetail = {
   slug: string;
   role: string;
@@ -78,6 +71,8 @@ export type Project = {
   overview: string;
   sections: ProjectSection[];
   links?: ProjectLink[];
+  /** one line on what dhir did, for team projects; shown near the top of the project page */
+  role?: string;
   xp?: { label: string; route: string };
 };
 
@@ -191,6 +186,7 @@ export const SITE = {
   first: "dhir",
   location: "edmonton, ab",
   meta: ["mechatronics and robotics", "university of alberta"],
+  availability: "looking for a 4 or 8-month co-op starting may 2027",
   currently: [
     "wiring a bci into a pediatric wheelchair",
     "an fsae mechanical & electrical team member",
@@ -212,7 +208,7 @@ export const SITE = {
   ] satisfies NavItem[],
 
   bio: [
-    "i'm a mechatronics engineering student interested in physical ai, cars, and machine learning. here's some stuff that i like ⬇️",
+    "i'm a mechatronics engineering student interested in physical ai. i'm into reinforcement learning (rl), plus machine learning and cars. feel free to talk to me about any of them, and here's some stuff that i like ⬇️",
   ],
 
   gallery: [
@@ -257,14 +253,6 @@ export const SITE = {
     },
   ] satisfies GalleryItem[],
 
-  albums: [
-    { id: "astroworld", title: "astroworld", artist: "travis scott", cover: "/images/album-astroworld.jpeg" },
-    { id: "take-care", title: "take care", artist: "drake", cover: "/images/album-takecare.jpeg" },
-    { id: "second-new", title: "alone at prom", artist: "tory lanez", cover: "/images/album-second.jpeg" },
-    { id: "channel-orange", title: "channel orange", artist: "frank ocean", cover: "/images/album-channel-orange.jpeg" },
-    { id: "carti", title: "playboi carti", artist: "playboi carti", cover: "/images/album-carti-self-titled.jpeg" },
-  ] satisfies Album[],
-
   education: {
     school: "university of alberta",
     degree: "bsc engineering",
@@ -298,6 +286,7 @@ export const SITE = {
             "magic travel - pick a room card and the chair drives there. an adult calibrates each room once by tapping the mini-map, and the route shows as a glowing line plus chevrons on the floor, which are easier for young children to follow.",
             "smart guide - a follow-assist mode: pick what to follow (a caregiver, a corridor wall, a doorway) and the chair is guided toward it. detection sits behind an interface that is currently filled by a simulation stand-in, not real lidar.",
             "bci input - commands arrive as discrete markers (FORWARD, TURN_LEFT, TURN_RIGHT, STOP) over lab streaming layer, through a small python bridge, into the same entry point as a key press.",
+            "event markers - the game publishes its own lab streaming layer stream of what happens on screen: when an option is shown, what gets selected and by which input, and when the mode changes. each marker carries the lsl clock time, so a session can be lined up with an eeg recording later. every event is also written to a file as a backup.",
             "the map - the clinic floor is rebuilt at runtime from the slam occupancy grid (crop, threshold, de-speckle, thicken walls, connectivity check) and baked into a navmesh, so a new map installs without rebuilding the project.",
             "a caregiver panel behind a gear you have to hold for 3 s - awkward for a child to trigger, with no pin for staff to forget. it controls switch access, map replacement and trimming, wall thickness, route arrows, collectibles and progress reset.",
           ],
@@ -322,7 +311,9 @@ export const SITE = {
             "wall clipping: moving the chair with transform.translate bypassed the navmesh agent and let it pass through walls - unacceptable in a system whose premise is safe navigation. i rerouted motion through the agent, so the boundary is enforced by construction instead of by a collision check that could be missed at speed.",
             "turns that snapped or dropped inputs: instant rotation looked wrong and taught nothing about how the chair really turns, and a non-cancellable turn ignored a quick left after a right. the turn is now cancellable and computed from the remaining angle, so it ends at exactly 45° regardless of frame rate.",
             "stuck state: switching modes mid-turn halted a routine before it cleared its 'busy' flag, leaving the controller unresponsive. those flags now also reset when the component is disabled.",
-            "disconnected rooms: thickening walls into a readable floor plan could wall over the junction where a narrow corridor meets a room - at a thickness of 2, two of four rooms became unreachable. checking every pair of cells stayed connected was too strict (it tripped on harmless sealed nooks), so the fix counts room-sized connected regions before and after thickening and backs the thickness off until that number is unchanged.",
+            "disconnected rooms: thickening walls into a readable floor plan could wall over the junction where a narrow corridor meets a room - at a thickness of 2, two of four rooms became unreachable. checking every pair of cells stayed connected was too strict (it tripped on harmless sealed nooks), so the fix looks at every region big enough for the chair, before and after thickening, and backs the thickness off if one gets split or sealed off.",
+            "a stop command that only worked in one mode: a bci STOP was silently dropped outside explorer. it now goes through one shared stop that works in every mode, and losing the bci link stops the chair straight away.",
+            "forward into a wall: the 3 m goal could snap to the room on the other side, so the chair would take a long detour through a doorway to get there. forward now stops at the wall.",
             "lsl samples lost inside unity: the direct lsl inlet connected but pull_sample never returned data. a packet capture showed valid samples arriving and being acknowledged at the tcp level, so the fault was in the native library under unity's mono runtime, not in project code. the working setup is a small python process that receives the lsl stream and forwards each marker to unity as a text line over a local tcp socket; the unity-side handling is identical, so the bridge can go if the underlying issue is fixed.",
             "a blind lidar that passed every health check: after porting the sim to gazebo fortress, nav2 accepted goals and planned fine but the chair only crept forward. under the vm's hardware-accelerated opengl, gazebo's gpu lidar was returning its 0.3 m minimum range on every beam while still publishing at a normal 30 hz, so the local costmap saw a solid ring of obstacles. no error was logged. forcing software rendering restored correct ranges.",
           ],
@@ -338,11 +329,80 @@ export const SITE = {
         },
         {
           title: "status",
-          body: "the unity client is functionally complete as a self-contained simulation - one scene, 47 runtime scripts, roughly 7,900 lines of runtime c# - and every working child-facing feature was exercised end to end in the editor with the two-key loop alone. it already subscribes to the robot's map-frame pose from ros 2. on the ros side, the gazebo fortress backend is verified: nav2 produced a 128-pose plan to a commanded goal and the simulated chair finished 0.24 m from it. what's not done: sending goals and velocity from unity to ros 2 is still stubbed, so motion in this build runs on unity's navmesh; the unity map and the fortress map are different maps and still need to agree; smart guide detection is simulated; and the bci path has only been tested with a stub classifier broadcasting markers over lsl - no eeg has been recorded or classified yet. nothing has been evaluated with children, so the accessibility claims are architectural, not empirical.",
+          body: "the unity client is functionally complete as a self-contained simulation - one scene, 52 runtime scripts, roughly 9,900 lines of runtime c# - and every working child-facing feature was exercised end to end in the editor with the two-key loop alone. it already subscribes to the robot's map-frame pose from ros 2. on the ros side, the gazebo fortress backend is verified: nav2 produced a 128-pose plan to a commanded goal and the simulated chair finished 0.24 m from it. what's not done: sending goals and velocity from unity to ros 2 is still stubbed, so motion in this build runs on unity's navmesh; the unity map and the fortress map are different maps and still need to agree; smart guide detection is simulated; and the bci path has only been tested with simulated commands over lsl. the event markers for syncing with eeg are in and tested in the editor, but no eeg has been recorded or classified yet. nothing has been evaluated with children, so the accessibility claims are architectural, not empirical.",
         },
         {
           title: "context",
           body: "built as part of my work in the neuromuscular control and biomechanics laboratory (ncbl) at the glenrose rehabilitation hospital, under the guidance of a graduate-student researcher, to support ongoing academic work in assistive pediatric robotics.",
+        },
+      ],
+    },
+    {
+      slug: "argus",
+      name: "argus",
+      categories: ["hardware", "full stack", "ml / ai"],
+      date: "nov 2026",
+      tech: ["raspberry pi 4", "python", "minimu-9 v3 imu", "hc-sr04", "vl6180x", "drv2605l", "pi camera", "i2c", "next.js", "supabase"],
+      links: [{ label: "github", href: "https://github.com/Akileash/Argus" }],
+      role: "sensor logic and integration. i wrote the fall detection, the struck-by logic and the hat-on check, worked on much of the other software, and helped the electrical team with soldering.",
+      overview:
+        "a retrofit kit for a normal hard hat that buzzes when something closes in from behind, detects falls, and drafts a safety report for a manager to edit and sign. six of us built it in 64 hours at nathacks 2026 and demoed it live in the pitch.",
+      sections: [
+        {
+          title: "the problem",
+          body: "close calls on a job site often go unreported, because writing one up is slow and awkward. so the site learns from the injury instead of the near miss that came before it. we treated the report as the product and the hat as the data collector.",
+        },
+        {
+          title: "how it works",
+          items: [
+            "the kit - a raspberry pi 4, a camera, two rear ultrasonic sensors, an imu, a time-of-flight sensor that checks the hat is on a head, a vibration motor on each side, and an air sensor for co2, temperature and humidity.",
+            "struck-by - each rear sensor tracks how far away things are. when something closes in fast enough, the motor on that side buzzes.",
+            "falls - the camera keeps a rolling buffer, so a fall saves the 20 seconds before it and the 10 seconds after.",
+            "the report - each event goes to the cloud with its sensor data. one ai model watches the clip, another drafts the report, and it stays a draft until a manager edits it and signs it off.",
+          ],
+        },
+        {
+          title: "design choices",
+          items: [
+            "a fall is a sequence, not a spike. a single hard reading could just be someone knocking the hat. so the detector looks for free fall or a hard hit, and then for the head to settle.",
+            "one sensor owns 'worn'. the time-of-flight sensor decides if the hat is on, and the imu never guesses it. otherwise a hat dropped on a table looks a lot like a person falling.",
+            "the wear check looks back, not at the present. i check that the hat was on when the fall started, and for at least half of the 3 seconds before that. a hat that flies off on landing still counts as a fall.",
+            "closing speed, not distance alone. a wall a metre behind you isn't a threat, but something moving towards you is.",
+            "don't invent speed from missing echoes. if an ultrasonic sensor loses an object and then picks up a new echo, the jump looks like something moving at 10-25 m/s. i drop the track after a 0.2 second gap and throw out any jump faster than 8 m/s.",
+            "ignore the imu for a quarter of a second after each buzz, so the hat's own motor doesn't look like an impact.",
+            "two i2c buses. both haptic drivers have the same fixed address, so the team split them across two buses.",
+          ],
+        },
+        {
+          title: "what went wrong",
+          items: [
+            "an imu we couldn't trust: the first one, an mpu-6050, gave random spikes as high as 29 g and kept dropping off the i2c bus. loose wiring was behind bad readings like these, and the chip itself ended up damaged. so the team moved to a pololu minimu-9 v3, made the code reject readings that weren't believable, and tightened the conditions for a fall.",
+            "real falls that didn't count: the early thresholds expected a hit of 4-5 g. two test falls landed softly and never got close, so both were missed. we went back to the logged readings and retuned from those: a less strict free-fall threshold, and a path for soft landings.",
+            "then too many alerts: my first struck-by rule compared just two readings, so a 3 cm wobble was enough to set it off. with nothing but a still wall behind the hat, it logged 235 false alerts in 8 minutes. a teammate rewrote it to need four readings in a row that agree, and to ask for a faster approach when the wearer is moving.",
+            "hard hits on their own: my first version also called any hard hit a fall. the team's later version waits for the wearer to go still and checks that the head ended up at a new angle. if the hat gets knocked off, the time-of-flight sensor confirms the fall instead.",
+          ],
+        },
+        {
+          title: "what i learned",
+          items: [
+            "how to connect hardware and software. a reading has to get from a sensor on the hat, through the code, to a buzz the wearer can feel, and most of what i learned was in joining those pieces.",
+            "a lot about hardware itself. akileash, shreay and hari were mainly on that side, and i learned by helping them.",
+            "check the power before the code. our wiring kept failing because a 5v pin wasn't giving any power, and no code change could have fixed that. our wiring notes say the same about the 3.3v supply: if it measures low, fix it before debugging anything else.",
+            "a sensor is only as good as its solder joints. some of the first ones on the imu's header pins were bad, so shreay and i redid the worst of them.",
+            "swapping one part changes more than that part. the new motor drivers ran over i2c instead of plain gpio pins, so the wiring and the code both had to change. the new imu read about 0.94 g at rest instead of 1, and our code took that for walking until dip fixed it.",
+            "write down what's really on the hat. the software docs still listed a different motor driver and hat-on sensor from the ones we'd wired. i pushed the real pin list, sample readings and a list of the differences, so the rest of the team didn't have to guess.",
+            "a sensor can be wrong without giving an error. in one recording, the old imu sat at about 8 g on a hat that was still, which fits it slipping back to its default range. dip added a check for that. it taught me to decide which readings are believable before deciding what they mean.",
+            "tune from logged misses, not from what a fall should look like on paper.",
+            "missing a real event and raising a false one pull against each other. fixing the first made the second worse, so both need testing after every change.",
+          ],
+        },
+        {
+          title: "limits",
+          body: "it's a prototype, tuned on a small number of test falls. it will miss some real events and flag some that aren't. it detects falls, it doesn't prevent them.",
+        },
+        {
+          title: "team",
+          body: "built with akileash saravanan, dip khadka, hari mallampalli, okitha biyanwila and shreay patel. teammates built the dashboard, the cloud bridge and the report pipeline.",
         },
       ],
     },
@@ -371,7 +431,7 @@ export const SITE = {
         {
           title: "fea",
           items: [
-            "static study in solidworks simulation: peak von mises stress around 186 mpa against a 460 mpa yield strength.",
+            "static stress study in solidworks simulation, using a steel with a 460 mpa yield strength.",
             "factor of safety study: a minimum factor of safety of about 2.0.",
             "the minimum-safety-factor hotspot sat at a sharp cutout edge. stress concentrates at sharp, pointy corners, so that transition got a fillet to spread the load over more material.",
             "the stress study also showed some edges were too thin and would break, so those got fillets too.",
@@ -450,6 +510,7 @@ export const SITE = {
       date: "2026",
       tech: ["python", "fastapi", "groq", "react", "vite", "whisper", "mavsdk", "ardupilot"],
       links: [{ label: "github", href: "https://github.com/harsituni/FlightReacts" }],
+      role: "the frontend, llm-to-speech, integration, and the gazebo and ardupilot simulation.",
       overview:
         "a safety-first drone mission-control platform built at red team hacks in calgary - a very selective hackathon with under 10% acceptance. an operator speaks plain english, an llm parses the intent, and deterministic safety checks decide what the drone is actually allowed to do.",
       sections: [
@@ -515,6 +576,7 @@ export const SITE = {
       date: "2026",
       tech: ["python", "swift", "swiftui", "arkit", "arduino", "c++", "sqlite"],
       links: [{ label: "github", href: "https://github.com/saswath-06/fade_ninja" }],
+      role: "software across the project, including the path from phone pose through inverse kinematics to arm motion.",
       overview:
         "a robot barber you teach once and replay forever - a barber holds an iphone like a clipper, the arm mirrors their hand, and the cut is saved as a file the arm can re-run on its own. built at hack the north 2026.",
       sections: [
@@ -617,6 +679,7 @@ export const SITE = {
       date: "feb 2026",
       tech: ["python", "tensorflow", "mediapipe", "opencv", "raspberry pi", "fusion 360"],
       links: [{ label: "github", href: "https://github.com/harsituni/yeti-hacked" }],
+      role: "the cad, the hardware, the sign-recognition models and the raspberry pi setup.",
       overview: "a wearable that translates sign language in real time - built at hacked 2026 at the university of alberta.",
       sections: [
         {
@@ -657,6 +720,7 @@ export const SITE = {
       date: "2026",
       tech: ["python", "flask", "react", "typescript", "vite", "tailwind"],
       links: [{ label: "github", href: "https://github.com/dhirptl/optibox" }],
+      role: "the frontend and the simulation playback.",
       overview:
         "a greedy routing and dispatch system for a multi-shuttle warehouse, built at hackupc 2026 in barcelona (europe's biggest student hackathon) for the inditex challenge - it receives boxes, stores them, ships them to active pallets, and replays the whole run visually.",
       sections: [
@@ -699,6 +763,7 @@ export const SITE = {
       date: "jul 2025",
       tech: ["react", "typescript", "tailwind", "python", "opencv", "mediapipe", "gemini api", "streamlit"],
       links: [{ label: "github", href: "https://github.com/JaiPannu/CoCare" }],
+      role: "the login, child dashboard and self-expression screens.",
       overview:
         "a respectful ai copilot for inclusive care - privacy-safe sensing that turns a child's activity into short, editable summaries for caregivers. built at nextstep hacks 2025, despite joining the team three days late.",
       sections: [

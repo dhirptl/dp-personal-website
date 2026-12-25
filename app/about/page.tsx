@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { SITE, type GalleryItem } from "@/lib/site-data";
 import { pageMetadata } from "@/lib/metadata";
 import { GalleryTile } from "@/components/GalleryTile";
-import { ImageSlot } from "@/components/ImageSlot";
 import styles from "./about.module.css";
 
 export const dynamic = "force-static";
@@ -30,30 +29,6 @@ export default function AboutPage() {
             // the first row (3 tiles on desktop) is above the fold and the hiking
             // tile is usually the lcp image, so they all load eagerly with priority
             <GalleryTile item={g} key={g.id} priority={i < 3} />
-          ))}
-        </div>
-      </div>
-
-      <div className={`${styles.sec} rv`} style={{ "--d": ".28s" } as React.CSSProperties}>
-        <div className={styles.seclabel}>🎧 greatest albums of all time</div>
-        <div className={styles.albums}>
-          {SITE.albums.map((a) => (
-            <div className={styles.album} key={a.id}>
-              <ImageSlot
-                className={styles.albumThumb}
-                src={a.cover}
-                alt={a.title}
-                placeholder={a.title}
-                shape="rounded"
-                radius={10}
-                zoom={1}
-                sizes="(max-width: 760px) 45vw, 18vw"
-              />
-              <div className={styles.acap}>
-                <span className={styles.at}>{a.title}</span>
-                <span className={styles.ar}>{a.artist}</span>
-              </div>
-            </div>
           ))}
         </div>
       </div>

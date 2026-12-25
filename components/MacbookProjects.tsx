@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { useMotionValue, useMotionValueEvent } from "motion/react";
+import { useMotionValue } from "motion/react";
 import {
   MACBOOK_PHASE,
   MacbookScroll,
@@ -93,15 +93,17 @@ export function MacbookProjects() {
     getReducedMotionServer,
   );
 
-  // rAF sampling — window "scroll" events are unreliable with sticky pinning.
-  // Pause when the pin zone is off-screen to avoid burning mobile battery.
+  // Scroll-driven progress: passive scroll/resize listeners (plus a
+  // ResizeObserver for layout shifts that are not window resizes) schedule a
+  // single rAF that measures and applies progress, so nothing runs while the
+  // page is still. Skip measuring while the pin zone is off-screen.
   useEffect(() => {
     const el = pinRef.current;
     if (!el) return;
 
     if (reducedMotion) {
       // Jump straight to the open + interactive hold once; no pin choreography,
-      // so there is nothing to sample per frame.
+      // so there is nothing to sample.
       scrollYProgress.set(HOLD_PROGRESS);
       return;
     }
@@ -110,9 +112,8 @@ export function MacbookProjects() {
     let visible = true;
     const phone = window.matchMedia(PHONE_QUERY);
 
-    const tick = () => {
+    const update = () => {
       raf = 0;
-      if (!visible) return;
       const zoneTop = el.getBoundingClientRect().top;
       const stage = stageRef.current;
       let p: number;
@@ -128,28 +129,45 @@ export function MacbookProjects() {
         p = Math.min(1, Math.max(0, -zoneTop / total));
       }
       scrollYProgress.set(p);
-      raf = requestAnimationFrame(tick);
+    };
+
+    const schedule = () => {
+      if (!visible || raf) return;
+      raf = requestAnimationFrame(update);
     };
 
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
-        if (visible && !raf) raf = requestAnimationFrame(tick);
+        schedule();
       },
       { rootMargin: "20% 0px" },
     );
     io.observe(el);
 
-    raf = requestAnimationFrame(tick);
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    if (stageRef.current) ro.observe(stageRef.current);
+    // Content above the zone can grow (fonts, images) and move it without
+    // any window resize; the document's size changes when that happens.
+    ro.observe(document.documentElement);
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    phone.addEventListener("change", schedule);
+
+    // Initial state, before any scroll happens.
+    update();
+
     return () => {
       io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      phone.removeEventListener("change", schedule);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [scrollYProgress, reducedMotion]);
-
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    if (pinRef.current) pinRef.current.dataset.progress = v.toFixed(3);
-  });
 
   // Keyboard users: the screen stays focusable throughout (pointer input is
   // gated by the lid's pointer-events until it settles). If focus lands on a

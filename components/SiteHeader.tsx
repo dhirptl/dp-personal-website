@@ -12,7 +12,7 @@ import styles from "./SiteHeader.module.css";
 const PRIMARY = [
   { label: "home", href: "/" },
   { label: "about", href: "/about" },
-  { label: "portfolio", href: "/portfolio" },
+  { label: "projects", href: "/portfolio" },
 ] as const;
 
 const PANEL_ID = "site-nav-panel";

@@ -292,7 +292,7 @@ export const Trackpad = () => {
 
 export const Keypad = () => {
   return (
-    <div className="mx-1 h-full [transform:translateZ(0)] rounded-md bg-[#050505] p-1 [will-change:transform]">
+    <div className="mx-1 h-full rounded-md bg-[#050505] p-1">
       <div className="mb-[2px] flex w-full shrink-0 gap-[2px]">
         <KBtn
           className="w-10 items-end justify-start pb-[2px] pl-[4px]"
@@ -656,7 +656,7 @@ export const KBtn = ({
   return (
     <div
       className={cn(
-        "[transform:translateZ(0)] rounded-[4px] p-[0.5px] [will-change:transform]",
+        "rounded-[4px] p-[0.5px]",
         /* Soft key edge only — shadow-xl bloom reads as a white fog on mobile */
         backlit && "bg-white/[0.14] shadow-[0_0_0_0.5px_rgba(255,255,255,0.28)]",
       )}

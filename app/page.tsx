@@ -68,6 +68,7 @@ export default function HomePage() {
               <span className={styles.caret}></span>
             </p>
             <p className={styles.meta}>{SITE.meta.join(" · ")}</p>
+            <p className={styles.availability}>{SITE.availability}</p>
           </div>
 
           <SplineHero />

@@ -45,6 +45,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@paper-design/shaders-react", "@splinetool/viewer"],
   images: {
     formats: ["image/avif", "image/webp"],
+    qualities: [75, 90],
   },
   async redirects() {
     return [

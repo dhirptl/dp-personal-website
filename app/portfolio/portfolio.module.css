@@ -55,9 +55,15 @@
   transition: color 0.3s ease;
 }
 
-.filt:hover .filtCount,
-.filt.on .filtCount {
-  color: #d9d9d4;
+/* the selected and hovered pills turn near-white, so the count goes dark */
+.filt[aria-pressed="true"] .filtCount {
+  color: #3a3a38;
+}
+
+@media (hover: hover) {
+  .filt:hover .filtCount {
+    color: #3a3a38;
+  }
 }
 
 .foot {

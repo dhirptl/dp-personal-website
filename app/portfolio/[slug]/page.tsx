@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE } from "@/lib/site-data";
+import { HeroVideo } from "@/components/HeroVideo";
 import { ImageSlot } from "@/components/ImageSlot";
 import { Reveal } from "@/components/Reveal";
 import { ProjectMediaBlocks } from "@/components/ProjectMediaBlocks";
@@ -94,21 +95,30 @@ export default async function ProjectPage({ params }: Params) {
       <p className={`${styles.lede} rv`} style={{ "--d": ".2s" } as React.CSSProperties}>
         {p.overview}
       </p>
+      {p.role && (
+        <p className={`${styles.role} rv`} style={{ "--d": ".23s" } as React.CSSProperties}>
+          <span className={styles.roleLab}>my role</span>
+          {p.role}
+        </p>
+      )}
 
       {media.hero ? (
         <figure className={`${styles.hero} rv`} style={{ "--d": ".26s" } as React.CSSProperties}>
-          <ImageSlot
-            className={styles.heroSlot}
-            src={media.hero}
-            alt={media.heroAlt ?? p.name}
-            placeholder={p.name}
-            shape="rounded"
-            radius={16}
-            sizes="(max-width: 1200px) 100vw, 1200px"
-            priority
-            grayscale={false}
-            fit={heroFit(media.hero)}
-          />
+          <div className={media.heroVideo ? styles.heroMotion : undefined}>
+            <ImageSlot
+              className={`${styles.heroSlot} ${media.heroVideo ? styles.heroSlotMotion : ""}`}
+              src={media.hero}
+              alt={media.heroAlt ?? p.name}
+              placeholder={p.name}
+              shape="rounded"
+              radius={16}
+              sizes="(max-width: 1200px) 100vw, 1200px"
+              priority
+              grayscale={false}
+              fit={heroFit(media.hero)}
+            />
+            {media.heroVideo && <HeroVideo src={media.heroVideo} />}
+          </div>
           {media.heroCaption && <figcaption className={styles.heroCap}>{media.heroCaption}</figcaption>}
         </figure>
       ) : (

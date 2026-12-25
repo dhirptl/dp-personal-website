@@ -140,7 +140,7 @@ Detail pages at `/experience/[slug]` cover responsibilities, stack, and project 
 ```
 app/
   page.tsx              # Home — hero, experience, MacBook projects scroll, contact
-  about/                # About page with gallery and albums
+  about/                # About page with bio and gallery
   portfolio/            # Project index + [slug] detail pages
   experience/           # [slug] experience detail pages
   globals.css           # Design tokens, typography, atmospheric background

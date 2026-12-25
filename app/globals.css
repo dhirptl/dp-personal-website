@@ -139,17 +139,15 @@ a {
 
 /* page fade-in */
 main {
-  animation: pageIn 0.55s ease both;
+  animation: pageIn 0.3s ease both;
 }
 
 @keyframes pageIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -181,15 +179,13 @@ main {
 .reveal {
   opacity: 0;
   transform: translateY(28px);
-  filter: blur(4px);
-  transition: opacity 0.8s var(--ease-premium), transform 0.8s var(--ease-premium), filter 0.8s var(--ease-premium);
+  transition: opacity 0.8s var(--ease-premium), transform 0.8s var(--ease-premium);
   transition-delay: var(--d, 0s);
 }
 
 .reveal-in {
   opacity: 1;
   transform: none;
-  filter: blur(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -198,6 +194,14 @@ main {
     transform: none;
     filter: none;
     transition: none;
+  }
+}
+
+/* no js means nothing ever adds .reveal-in */
+@media (scripting: none) {
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }
 

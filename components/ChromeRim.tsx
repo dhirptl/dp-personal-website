@@ -10,14 +10,30 @@ import styles from "./ChromeRim.module.css";
 
 type MetalProps = Record<string, unknown> & { style?: CSSProperties };
 
+/*
+ * Only a ~7px bezel of the shader ever shows, so it doesn't need to render at
+ * retina density. paper-design defaults minPixelRatio to 2 (1x screens render
+ * at 2x) and caps at 1920*1080*4 pixels; on the hero that meant ~2.5M pixels
+ * shaded every frame. Render at device density (1x floor) and cap the canvas
+ * at ~1MP: about one shader pixel per CSS pixel on a 1280x800 host, scaled
+ * down smoothly beyond that, which a soft chrome sweep in a thin band hides.
+ */
+const MIN_PIXEL_RATIO = 1;
+const MAX_PIXEL_COUNT = 1280 * 800;
+
 /**
  * Liquid-metal chrome that fills the host. Pair with a double-bezel shell
  * (padding + raised inner plate) so only the bezel gap shows as chrome.
  * Same plate params + opacity as button liquid-metal fills.
  * The shader only loads after the page is loaded + idle, and never on phones /
  * low-end devices, which keep a static chrome gradient instead.
+ * Once mounted the shader stays mounted (a remount means a new WebGL context
+ * and shader compile, which janks); off-screen it is paused with speed 0,
+ * which stops paper-design's rAF loop entirely.
+ * `animated={false}` renders only the static chrome gradient (no observers,
+ * no shader) — used where many rims would be on screen at once, e.g. cards.
  */
-export function ChromeRim() {
+export function ChromeRim({ animated = true }: { animated?: boolean } = {}) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -36,23 +52,24 @@ export function ChromeRim() {
   }, []);
 
   useEffect(() => {
-    if (!canRunHeavyEffects()) return;
+    if (!animated || !canRunHeavyEffects()) return;
     return whenPageIdle(() => setReady(true));
-  }, []);
+  }, [animated]);
 
   useEffect(() => {
     const el = hostRef.current;
-    if (!el) return;
+    if (!animated || !el) return;
     const io = new IntersectionObserver(
       ([entry]) => setVisible(entry.isIntersecting),
       { rootMargin: "80px", threshold: 0.05 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [animated]);
 
   useEffect(() => {
-    if (!visible || !ready || reducedMotion) return;
+    // lazy first mount only: once Metal is loaded it stays loaded
+    if (Metal || !visible || !ready || reducedMotion) return;
     let active = true;
     import("@/components/ui/liquid-metal").then((m) => {
       if (!active) return;
@@ -63,11 +80,12 @@ export function ChromeRim() {
     return () => {
       active = false;
     };
-  }, [visible, ready, reducedMotion]);
+  }, [Metal, visible, ready, reducedMotion]);
 
   if (reducedMotion) return null;
 
-  const live = visible && Metal && params;
+  // stays true after first mount; visibility only pauses/resumes the shader
+  const live = Metal && params;
 
   return (
     <div
@@ -78,6 +96,9 @@ export function ChromeRim() {
       {live ? (
         <Metal
           {...params}
+          speed={visible ? params.speed : 0}
+          minPixelRatio={MIN_PIXEL_RATIO}
+          maxPixelCount={MAX_PIXEL_COUNT}
           style={{
             width: "100%",
             height: "100%",

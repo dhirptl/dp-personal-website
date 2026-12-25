@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 import { WithLiquidMetal } from "@/components/WithLiquidMetal";
 
 const ICONS = {
-  linkedin: "/images/icons/linkedin.png",
-  github: "/images/icons/github.png",
-  x: "/images/icons/x.png",
-  email: "/images/icons/mail.png",
+  linkedin: "/images/icons/linkedin-64.png",
+  github: "/images/icons/github-64.png",
+  x: "/images/icons/x-64.png",
+  email: "/images/icons/mail-64.png",
 } as const;
 
 export type SocialLabel = keyof typeof ICONS;
