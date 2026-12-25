@@ -660,11 +660,11 @@ export const SITE = {
         },
         {
           title: "what went wrong",
-          body: "the pin map in the firmware doesn't match the board. main.py puts the keys on a0-a3 and the encoders on d6-d9, but on the schematic it's the other way round: the encoders are on a0-a3 (gpio26-29) and the keys are on d6-d9 (gpio0, 1, 2 and 4). it was a pretty fatal mistake - with the pins swapped, the keys and knobs don't do what they should on the real board.",
+          body: "the pin map in the firmware didn't match the board. main.py put the keys on a0-a3 and the encoders on d6-d9, but on the schematic it's the other way round: the encoders are on a0-a3 (gpio26-29) and the keys are on d6-d9 (gpio0, 1, 2 and 4). it was a pretty fatal mistake - with the pins swapped, the keys and knobs wouldn't do what they should on the real board.",
         },
         {
           title: "the fix",
-          body: "the pcb is assembled with the xiao, oled, encoders and switches, so the hardware side is done. i still have to fix the firmware by swapping the two pin lists in main.py so it matches the schematic.",
+          body: "the pcb is assembled with the xiao, oled, encoders and switches, so the hardware side is done. i swapped the two pin lists in main.py so they match the schematic, and moved the knob actions out of the key map and into the encoder handler's own map, which is where kmk looks for them. i still have to test it on the board.",
         },
         {
           title: "what i learned",
